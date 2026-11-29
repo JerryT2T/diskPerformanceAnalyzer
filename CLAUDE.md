@@ -15,7 +15,7 @@ Linux: /proc/diskstats + /sys/block for disks · tracefs `block:block_rq_issue` 
 - Test:  `dotnet test DiskPerformanceAnalyzer.sln`
 - Lint:  `dotnet format DiskPerformanceAnalyzer.sln --verify-no-changes`
 - Probe (no UI): `dotnet run --project src/DiskPerformanceAnalyzer -- --probe 5` — prints disks + top processes; as root in WSL: `wsl -d Ubuntu-24.04 -u root -e ./publish/DiskPerformanceAnalyzer --probe 5`
-- Release: `git tag vX.Y.Z && git push origin vX.Y.Z` — GitHub Actions publishes win-x64 exe/zip + linux-x64 binary/tar.gz to a Release
+- Release: push a channel tag `alpha|beta|stable/vX.Y.Z` — `.github/workflows/release.yml` (GitHub-hosted runners) publishes `DiskPerformanceAnalyzer-x64.exe`, `-portable-x64.zip`, `-linux-x64`, `.tar.gz`, SHA256SUMS.txt, latest.json via release-kit into this repo's Releases (alpha/beta = prerelease; immutable). No workflow minutes: `scripts/release-local.ps1 -Tag <tag>` (see `.claude/skills/do-ship/reference.md`)
 
 ## Conventions
 - Data layer (`Monitoring/`) has no Avalonia dependency — testable without UI. `DiskMonitor.Create()` picks the platform sources (`IDiskSampleSource` + `IProcessIoSource`).

@@ -1,17 +1,42 @@
 name: Release
 
-# Pushing a tag like v1.2.3 builds self-contained single-file binaries for win-x64 and
-# linux-x64 and attaches them (plus archives and checksums) to a GitHub Release with
-# auto-generated notes.
+# Channel tags build once and publish into this repo's own Releases via release-kit:
+#   alpha/vX.Y.Z, beta/vX.Y.Z -> prerelease, stable/vX.Y.Z -> full release + "latest".
+# Bare vX.Y.Z is NOT a trigger: the release repo is this repo, so publishing creates the tag vX.Y.Z and would re-trigger the run.
+# Public repo: GitHub-hosted runners only (never attach a self-hosted runner here).
+# A tag for a version that is already published only promotes it (no rebuild).
+# Workflow cannot run (no minutes)? scripts/release-local.ps1 -Tag <tag> does the same from the dev PC.
 on:
   push:
-    tags: ["v*.*.*"]
+    tags: ["alpha/v*", "beta/v*", "stable/v*"]
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  RELEASE_REPO: ${{ github.repository }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.meta.outputs.channel }}
+      version: ${{ steps.meta.outputs.version }}
+      published: ${{ steps.meta.outputs.published }}
+    steps:
+      - id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ref="$GITHUB_REF_NAME"
+          channel="${ref%%/*}"; version="${ref#*/v}"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"; echo "version=$version" >> "$GITHUB_OUTPUT"
+          draft="$(gh release view "v$version" --repo "$RELEASE_REPO" --json isDraft -q .isDraft 2>/dev/null || true)"
+          if [ "$draft" = "false" ]; then echo "published=true" >> "$GITHUB_OUTPUT"; else echo "published=false" >> "$GITHUB_OUTPUT"; fi
+
   build:
+    needs: plan
+    if: needs.plan.outputs.published != 'true'
     strategy:
       fail-fast: true
       matrix:
@@ -28,41 +53,34 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Derive version from tag
-        id: ver
-        shell: bash
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
       - name: Test
         run: dotnet test DiskPerformanceAnalyzer.sln -c Release
 
-      - name: Publish ${{ matrix.rid }} (single file, self-contained)
+      - name: Publish ${{ matrix.rid }} (single file, self-contained, version from the tag)
         run: >
           dotnet publish src/DiskPerformanceAnalyzer -c Release -r ${{ matrix.rid }} --self-contained
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:Version=${{ steps.ver.outputs.version }}
+          -p:Version=${{ needs.plan.outputs.version }}
           -o publish
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $v = "${{ steps.ver.outputs.version }}"
           New-Item -ItemType Directory dist | Out-Null
-          Copy-Item publish/DiskPerformanceAnalyzer.exe "dist/DiskPerformanceAnalyzer-$v-win-x64.exe"
-          Compress-Archive -Path publish/* -DestinationPath "dist/DiskPerformanceAnalyzer-$v-win-x64.zip"
+          Copy-Item publish/DiskPerformanceAnalyzer.exe dist/DiskPerformanceAnalyzer-x64.exe
+          Get-ChildItem publish -File | Where-Object Extension -ne '.pdb' | Compress-Archive -DestinationPath dist/DiskPerformanceAnalyzer-portable-x64.zip
           Get-ChildItem dist
 
       - name: Package (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          v="${{ steps.ver.outputs.version }}"
           mkdir dist
           chmod +x publish/DiskPerformanceAnalyzer
           sudo ./publish/DiskPerformanceAnalyzer --probe 2   # the data layer against the runner's kernel
-          cp publish/DiskPerformanceAnalyzer "dist/DiskPerformanceAnalyzer-$v-linux-x64"
-          tar -C publish -czf "dist/DiskPerformanceAnalyzer-$v-linux-x64.tar.gz" .
+          cp publish/DiskPerformanceAnalyzer dist/DiskPerformanceAnalyzer-linux-x64
+          tar -C publish --exclude='*.pdb' -czf dist/DiskPerformanceAnalyzer-linux-x64.tar.gz .
           ls -la dist
 
       - uses: actions/upload-artifact@v4
@@ -70,37 +88,54 @@ jobs:
           name: dist-${{ matrix.rid }}
           path: dist/*
           if-no-files-found: error
-          # Only a hand-off to the release job, which attaches the files to the
-          # GitHub Release — keeping them 90 days burns the storage quota.
           retention-days: 1
 
-  release:
+  collect:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/upload-artifact/merge@v4
         with:
-          fetch-depth: 0 # full history so release notes can diff against the previous tag
+          name: dist
+          pattern: dist-*
+          retention-days: 1
 
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
+  publish:
+    needs: [plan, collect]
+    permissions:
+      contents: write # only this job writes: Release assets and channels/*.json in this repo
+    uses: JerryT2T/release-kit/.github/workflows/publish.yml@v1
+    with:
+      app-id: diskPerformanceAnalyzer
+      display-name: Disk Performance Analyzer
+      release-repo: ${{ github.repository }}
+      channel: ${{ needs.plan.outputs.channel }}
+      version: ${{ needs.plan.outputs.version }}
+      source-tag: ${{ github.ref_name }}
+      source-commit: ${{ github.sha }}
+      artifact-name: dist
+      files: |
+        DiskPerformanceAnalyzer-x64.exe
+        DiskPerformanceAnalyzer-portable-x64.zip
+        DiskPerformanceAnalyzer-linux-x64
+        DiskPerformanceAnalyzer-linux-x64.tar.gz
+      notes: >-
+        Windows: download DiskPerformanceAnalyzer-x64.exe and run it (asks for admin; needed for the kernel I/O trace).
+        Linux: download DiskPerformanceAnalyzer-linux-x64, chmod +x it, run it (asks for root via pkexec; needed for tracefs).
+        No install, no .NET runtime required. Unsigned: SmartScreen may warn (More info, Run anyway); verify with SHA256SUMS.txt.
+    secrets:
+      # Same-repo release: the job token is enough. Set RELEASES_TOKEN only if the default branch is protected (pointer commit).
+      RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN || github.token }}
 
-      - name: Checksums
-        shell: bash
-        run: |
-          cd dist
-          sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          v="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "Disk Performance Analyzer $GITHUB_REF_NAME" \
-            --generate-notes \
-            --notes "**Windows:** download \`DiskPerformanceAnalyzer-$v-win-x64.exe\`, run it (asks for admin — needed for the kernel I/O trace). **Linux:** download \`DiskPerformanceAnalyzer-$v-linux-x64\`, \`chmod +x\` it, run it (asks for root via pkexec — needed for tracefs; without root the disks are still shown, just without the process table). No install, no .NET runtime required. Windows 10/11 x64 · Linux x64 (glibc, X11/Wayland)."
+  promote:
+    needs: plan
+    if: needs.plan.outputs.published == 'true' && needs.plan.outputs.channel != 'alpha'
+    permissions:
+      contents: write
+    uses: JerryT2T/release-kit/.github/workflows/promote.yml@v1
+    with:
+      release-repo: ${{ github.repository }}
+      version: ${{ needs.plan.outputs.version }}
+      to: ${{ needs.plan.outputs.channel }}
+    secrets:
+      RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN || github.token }}

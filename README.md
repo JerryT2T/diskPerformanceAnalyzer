@@ -14,22 +14,26 @@ causing it. Not a capacity tool; it never counts gigabytes.
 
 ## Download
 
-Grab the latest binary from the [**Releases**](../../releases/latest) page. No installer, no
+Grab the latest binary from the [**Releases**](../../releases/latest) page, or directly:
+[`DiskPerformanceAnalyzer-x64.exe`](https://github.com/JerryT2T/diskPerformanceAnalyzer/releases/latest/download/DiskPerformanceAnalyzer-x64.exe) ·
+[portable zip](https://github.com/JerryT2T/diskPerformanceAnalyzer/releases/latest/download/DiskPerformanceAnalyzer-portable-x64.zip) ·
+[Linux binary](https://github.com/JerryT2T/diskPerformanceAnalyzer/releases/latest/download/DiskPerformanceAnalyzer-linux-x64). No installer, no
 .NET runtime needed (the binaries are self-contained). Every release ships a `SHA256SUMS.txt`
-so you can verify the download.
+and a `latest.json` (version, sizes, hashes). Alpha/beta builds are marked as pre-release and are
+not what "latest" points to.
 
-**Windows 10/11 x64** — `DiskPerformanceAnalyzer-<version>-win-x64.exe`, run it. The app asks
+**Windows 10/11 x64** — `DiskPerformanceAnalyzer-x64.exe`, run it. The app asks
 for administrator rights on start: it reads disk I/O from an ETW kernel trace, the same source
 Resource Monitor uses, and that requires elevation. SmartScreen may warn because the binary is
-not code-signed — "More info → Run anyway". Optional: the settings gear (top right) can
+not code-signed — "More info → Run anyway". Verify the download against `SHA256SUMS.txt` of the same release: `Get-FileHash .\DiskPerformanceAnalyzer-x64.exe -Algorithm SHA256` must equal its line there. Optional: the settings gear (top right) can
 install the exe to your user profile, add it to the Start menu and start it with Windows
 (an elevated logon task, so no UAC prompt at sign-in).
 
-**Linux x64** (glibc, X11 or Wayland) — `DiskPerformanceAnalyzer-<version>-linux-x64`:
+**Linux x64** (glibc, X11 or Wayland) — `DiskPerformanceAnalyzer-linux-x64`:
 
 ```
-chmod +x DiskPerformanceAnalyzer-<version>-linux-x64
-./DiskPerformanceAnalyzer-<version>-linux-x64
+chmod +x DiskPerformanceAnalyzer-linux-x64
+./DiskPerformanceAnalyzer-linux-x64
 ```
 
 It asks for root once via PolicyKit (`pkexec`): the per-process attribution comes from the

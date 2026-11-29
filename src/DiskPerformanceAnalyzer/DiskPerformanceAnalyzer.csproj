@@ -8,8 +8,8 @@
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
 
-    <!-- Release metadata; CI overrides Version from the git tag (v1.2.3 -> 1.2.3) -->
-    <Version>0.1.0</Version>
+    <!-- Release metadata; release builds pass -p:Version from the channel tag (alpha/v1.2.3 -> 1.2.3); a plain dev build reports 0.0.0-dev -->
+    <Version>0.0.0-dev</Version>
     <Product>Disk Performance Analyzer</Product>
     <Authors>Jerry0022</Authors>
     <Copyright>Copyright (c) 2026 Jerry0022</Copyright>
