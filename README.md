@@ -22,6 +22,10 @@ Grab the latest binary from the [**Releases**](../../releases/latest) page, or d
 and a `latest.json` (version, sizes, hashes). Alpha/beta builds are marked as pre-release and are
 not what "latest" points to.
 
+> **Note:** the fixed `/releases/latest/download/` links above only work from the first stable release
+> that uses the new asset names. Until then (alpha users included), please get the binaries from the
+> [releases page](https://github.com/JerryT2T/diskPerformanceAnalyzer/releases).
+
 **Windows 10/11 x64** — `DiskPerformanceAnalyzer-x64.exe`, run it. The app asks
 for administrator rights on start: it reads disk I/O from an ETW kernel trace, the same source
 Resource Monitor uses, and that requires elevation. SmartScreen may warn because the binary is
