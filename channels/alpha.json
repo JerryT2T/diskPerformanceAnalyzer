@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "app": "diskPerformanceAnalyzer",
+  "name": "Disk Performance Analyzer",
+  "version": "0.5.0",
+  "channel": "alpha",
+  "tag": "v0.5.0",
+  "sourceRepo": "JerryT2T/diskPerformanceAnalyzer",
+  "sourceCommit": "108642bd70a0a0af23a9fa479d4786641b979f98",
+  "publishedAt": "2026-11-29T10:00:33.956Z",
+  "notesUrl": "https://github.com/JerryT2T/diskPerformanceAnalyzer/releases/tag/v0.5.0",
+  "assets": [
+    {
+      "name": "DiskPerformanceAnalyzer-linux-x64",
+      "kind": "other",
+      "size": 46364685,
+      "sha256": "168644edfb5297fbf9a4c195443db6970f0d4edf990503d8b95bcba8974c31d6",
+      "url": "https://github.com/JerryT2T/diskPerformanceAnalyzer/releases/download/v0.5.0/DiskPerformanceAnalyzer-linux-x64"
+    },
+    {
+      "name": "DiskPerformanceAnalyzer-linux-x64.tar.gz",
+      "kind": "other",
+      "size": 39648970,
+      "sha256": "20f061e4646f517b15a1671bcd2fb2dcfddfdf9d77b851ca85ae3891b2fc3c24",
+      "url": "https://github.com/JerryT2T/diskPerformanceAnalyzer/releases/download/v0.5.0/DiskPerformanceAnalyzer-linux-x64.tar.gz"
+    },
+    {
+      "name": "DiskPerformanceAnalyzer-portable-x64.zip",
+      "kind": "portable",
+      "size": 42952178,
+      "sha256": "a988199dcb3809115c31c9bbb45d6f284ff4baf97e7a4347839a4f44932b159a",
+      "url": "https://github.com/JerryT2T/diskPerformanceAnalyzer/releases/download/v0.5.0/DiskPerformanceAnalyzer-portable-x64.zip"
+    },
+    {
+      "name": "DiskPerformanceAnalyzer-x64.exe",
+      "kind": "exe",
+      "size": 48430979,
+      "sha256": "063edd48d87f02adb1a0f628d186b08f7680608d971aa7df73f0d36108929a45",
+      "url": "https://github.com/JerryT2T/diskPerformanceAnalyzer/releases/download/v0.5.0/DiskPerformanceAnalyzer-x64.exe"
+    }
+  ]
+}
